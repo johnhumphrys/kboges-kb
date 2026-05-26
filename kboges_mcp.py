@@ -57,13 +57,62 @@ def ensure_fts(conn: sqlite3.Connection) -> None:
 
 
 @mcp.tool()
+def get_index() -> str:
+    """
+    CALL THIS FIRST before any search. Returns a complete index of everything
+    in the Kboges KB so you know exactly what topics, tags, exercises, and
+    videos are available before deciding what to search for.
+
+    Returns: all topics, all tags, all exercise names, and all video titles.
+    """
+    conn = get_conn()
+
+    topics = conn.execute("""
+        SELECT topic, COUNT(*) as n FROM videos GROUP BY topic ORDER BY n DESC
+    """).fetchall()
+
+    all_tags: dict[str, int] = {}
+    all_exercises: dict[str, int] = {}
+    for row in conn.execute("SELECT tags, exercises FROM videos"):
+        for tag in json.loads(row["tags"] or "[]"):
+            all_tags[tag] = all_tags.get(tag, 0) + 1
+        for ex in json.loads(row["exercises"] or "[]"):
+            name = ex.get("name", "")
+            if name:
+                all_exercises[name] = all_exercises.get(name, 0) + 1
+
+    titles = conn.execute("SELECT title, topic FROM videos ORDER BY topic, title").fetchall()
+    conn.close()
+
+    out = {}
+
+    out["topics"] = {t["topic"]: t["n"] for t in topics}
+
+    out["tags"] = dict(sorted(all_tags.items(), key=lambda x: -x[1]))
+
+    out["exercises"] = dict(sorted(all_exercises.items(), key=lambda x: -x[1]))
+
+    out["videos"] = [{"title": r["title"], "topic": r["topic"]} for r in titles]
+
+    out["usage_hint"] = (
+        "Use search_kb(query) with any word from titles/tags/topics/exercises above. "
+        "Use search_by_tag(tag) to filter by an exact tag. "
+        "Use get_full_transcript(video_id) only if you need the complete original text."
+    )
+
+    return json.dumps(out, indent=2)
+
+
+@mcp.tool()
 def search_kb(query: str, limit: int = 8) -> str:
     """
     Search the Kboges training knowledge base by keyword or topic.
+    Call get_index() first if you are unsure what terms to search for.
     Returns the most relevant video entries including summaries, principles, and exercises.
 
     Args:
-        query: Search query (e.g. "front lever", "pull-up programming", "mindset consistency")
+        query: Search query — use terms from get_index() for best results
+               (e.g. "front lever", "pull-up programming", "mindset consistency")
         limit: Number of results to return (default 8, max 20)
     """
     limit = min(limit, 20)
