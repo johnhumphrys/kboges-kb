@@ -1,0 +1,30 @@
+# Database — copy manually between machines, don't commit
+kb.sqlite
+
+# Raw data — large files, not needed in repo
+captions.json
+kboges_knowledge.json
+*.json.bak
+
+# Intermediate working files
+kb_work/
+batches/
+out_*.json
+enr_*.json
+
+# Sensitive
+cookies.txt
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+*.egg-info/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
