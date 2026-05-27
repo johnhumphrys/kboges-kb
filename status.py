@@ -30,7 +30,8 @@ def main():
     total = conn.execute("SELECT COUNT(*) FROM videos").fetchone()[0]
     youtube = conn.execute("SELECT COUNT(*) FROM videos WHERE source='youtube' OR source IS NULL").fetchone()[0]
     docs = conn.execute("SELECT COUNT(*) FROM videos WHERE source='document'").fetchone()[0]
-    skipped = conn.execute("SELECT COUNT(*) FROM skipped").fetchone()[0]
+    tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    skipped = conn.execute("SELECT COUNT(*) FROM skipped").fetchone()[0] if "skipped" in tables else 0
 
     print("=" * 55)
     print("  Kboges Knowledge Base — Status")
@@ -51,7 +52,7 @@ def main():
 
     print("  By topic:")
     for t in topics:
-        bar = "█" * min(t["n"], 30)
+        bar = "#" * min(t["n"], 30)
         print(f"    {t['topic'] or 'unknown':<22} {bar} {t['n']}")
     print()
 
@@ -99,7 +100,7 @@ def main():
         print()
 
     # ── Skipped entries ─────────────────────────────────────────
-    if skipped:
+    if skipped and "skipped" in tables:
         skip_rows = conn.execute("""
             SELECT title, reason FROM skipped ORDER BY reason
         """).fetchall()
