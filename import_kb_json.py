@@ -67,7 +67,7 @@ def main():
                 json.dumps(entry["notable_quotes"]),
                 json.dumps(entry["tags"]),
                 entry.get("transcript",""),
-                "youtube",
+                entry.get("source", "youtube"),
                 now,
             ))
             print(f"  OK — {entry['title'][:60]}")

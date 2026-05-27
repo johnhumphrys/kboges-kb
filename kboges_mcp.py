@@ -136,12 +136,11 @@ def ensure_fts(conn: sqlite3.Connection) -> None:
     fts_count = conn.execute("SELECT COUNT(*) FROM kb_fts").fetchone()[0]
     vid_count = conn.execute("SELECT COUNT(*) FROM videos").fetchone()[0]
     if fts_count != vid_count:
-        conn.execute("DELETE FROM kb_fts")
-        conn.execute("""
-            INSERT INTO kb_fts(id, title, topic, summary, key_principles, tags, transcript)
-            SELECT id, title, topic, summary, key_principles, tags, COALESCE(transcript,'')
-            FROM videos
-        """)
+        # External-content FTS5: must rebuild via the 'rebuild' command so FTS
+        # rowids stay aligned with videos.rowid. A plain INSERT...SELECT assigns
+        # contiguous rowids that break ranked MATCH once videos has rowid gaps
+        # (INSERT OR REPLACE churn from imports/retags leaves gaps).
+        conn.execute("INSERT INTO kb_fts(kb_fts) VALUES('rebuild')")
         conn.commit()
 
 
